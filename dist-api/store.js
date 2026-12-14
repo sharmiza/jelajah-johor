@@ -238,18 +238,35 @@ function persist(db) {
         fs.writeFileSync(DATA_FILE, JSON.stringify(db));
     }
     catch { /* read-only fs → in-memory only */ }
-    // push to the external store — all instances converge on the latest revision
+    // push to the external store — all instances converge on the latest revision.
+    // Serialized per instance, and skipped when the remote already holds a NEWER
+    // revision than ours: a stale instance must never clobber shared state
+    // (otherwise a cold instance's late write silently reverts newer data, e.g.
+    // verification-history events recorded by another instance).
     if (DATA_SYNC_URL) {
-        try {
-            void fetch(DATA_SYNC_URL, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(db),
-            }).catch(() => { });
-        }
-        catch { /* fetch unavailable in this runtime */ }
+        pushQueue = pushQueue.then(async () => {
+            try {
+                const res = await fetch(DATA_SYNC_URL + (DATA_SYNC_URL.includes('?') ? '&' : '?') + 't=' + Date.now(), { method: 'GET' });
+                if (res.ok) {
+                    const remote = await res.json();
+                    if ((remote?.rev ?? 0) > (db.rev ?? 0))
+                        return; // we are stale; next ensureSynced adopts
+                }
+            }
+            catch { /* remote optional */ }
+            try {
+                await fetch(DATA_SYNC_URL, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(db),
+                });
+            }
+            catch { /* external store optional */ }
+        });
     }
 }
+/** FIFO queue so one instance's remote pushes cannot arrive out of order. */
+let pushQueue = Promise.resolve();
 export class Store {
     db = load();
     save = () => persist(this.db);
@@ -542,6 +559,9 @@ export class Store {
         return o.workflowStatus ?? o.status;
     }
     getVerificationEvents(operatorId) {
+        // shared snapshots adopted via DATA_SYNC_URL may predate this array (load/adoptRemote
+        // only validate meta + operators) — backfill instead of throwing on undefined.filter
+        this.db.verificationEvents = this.db.verificationEvents ?? [];
         return operatorId ? this.db.verificationEvents.filter(v => v.operatorId === operatorId) : this.db.verificationEvents;
     }
     addVerificationEvent(e) {
@@ -549,6 +569,7 @@ export class Store {
             ...e, id: `VE-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`,
             createdAt: new Date().toISOString(),
         };
+        this.db.verificationEvents = this.db.verificationEvents ?? [];
         this.db.verificationEvents.push(nu);
         this.save();
         return nu;
