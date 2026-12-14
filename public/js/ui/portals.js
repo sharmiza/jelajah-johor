@@ -489,7 +489,7 @@ export async function loadOwnerPortal() {
         <div class="rvwho">${esc(r.userEmail)} · ${r.date} · on ${esc(r.opName)}</div>
         ${r.reply ? `<div style="background:var(--card2);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:12.5px"><b>↩ Your reply:</b> ${esc(r.reply)}</div>`
                 : `<div style="display:flex;gap:8px;margin-top:8px">
-            <input class="rv-reply-input" data-rv="${r.id}" placeholder="Write a reply…" style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--j-line);font-family:inherit;font-size:12.5px">
+            <input class="rv-reply-input" data-rv="${r.id}" name="owner-reply" type="text" autocomplete="off" placeholder="Write a reply…" style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--j-line);font-family:inherit;font-size:12.5px">
             <button class="btn-mini ok" data-reply="${r.id}">Reply</button></div>`}
         </div>`).join('')
                 : '<div style="color:var(--muted);font-size:13px">No reviews yet.</div>'}

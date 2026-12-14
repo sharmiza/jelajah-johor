@@ -552,11 +552,13 @@ async function openOperator(id) {
                 '<div style="margin-top:14px"><div style="font-size:11.5px;font-weight:800;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px">VISITOR REVIEWS</div>' +
                 (reviews.length
                     ? reviews.map((r) => '<div class="rvrow"><span class="stars">' + '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating) + '</span>' +
-                        '<div class="rvt">"' + esc(r.text) + '"</div><div class="rvwho">' + esc(r.userEmail) + ' · ' + r.date + '</div></div>').join('')
+                        '<div class="rvt">"' + esc(r.text) + '"</div><div class="rvwho">' + esc(r.userEmail) + ' · ' + r.date + '</div>' +
+                        (r.reply ? '<div style="background:var(--j-sand);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:12.5px"><b>↩ Owner reply:</b> ' + esc(r.reply) + (r.replyAt ? ' <span style="color:var(--muted)">· ' + esc(r.replyAt) + '</span>' : '') + '</div>' : '') +
+                        '</div>').join('')
                     : '<div style="font-size:12.5px;color:var(--muted);padding:6px 0">No reviews yet.</div>') + '</div>' +
                 (u
                     ? '<div style="display:flex;gap:8px;margin-top:12px"><select id="rvRating" style="padding:9px;border-radius:10px;border:1px solid var(--j-line)"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option></select>' +
-                        '<input id="rvText" placeholder="Share your experience…" style="flex:1;padding:9px;border-radius:10px;border:1px solid var(--j-line)">' +
+                        '<input id="rvText" name="review-comment" type="text" autocomplete="off" placeholder="Share your experience…" style="flex:1;padding:9px;border-radius:10px;border:1px solid var(--j-line)">' +
                         '<button class="btn-mini ok" id="rvPost">Post</button></div>' +
                         '<div style="margin-top:14px">' +
                         '<div style="font-size:11.5px;font-weight:800;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px">BOOK A SLOT (DEMO)</div>' +

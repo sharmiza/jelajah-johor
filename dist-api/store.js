@@ -601,6 +601,8 @@ export class Store {
     getBookings(email) { return this.db.bookings.filter(b => b.userEmail === email); }
     getBookingsForOperator(opId) { return this.db.bookings.filter(b => b.operatorId === opId); }
     addReview(r) {
+        // shared snapshots adopted via DATA_SYNC_URL may predate this array — backfill, don't crash
+        this.db.reviews = this.db.reviews ?? [];
         const nu = { id: `RV-${Date.now().toString(36)}`, date: new Date().toISOString().slice(0, 10),
             reply: null, replyAt: null, ...r };
         this.db.reviews.push(nu);
@@ -614,9 +616,11 @@ export class Store {
         return nu;
     }
     getReviews(operatorId) {
+        this.db.reviews = this.db.reviews ?? [];
         return operatorId ? this.db.reviews.filter(r => r.operatorId === operatorId) : this.db.reviews;
     }
     replyReview(reviewId, reply) {
+        this.db.reviews = this.db.reviews ?? [];
         const r = this.db.reviews.find(x => x.id === reviewId);
         if (r) {
             r.reply = reply;
